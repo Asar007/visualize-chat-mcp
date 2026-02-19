@@ -1,0 +1,35 @@
+{
+  "name": "visualize-chat-mcp",
+  "version": "1.0.0",
+  "description": "MCP server to visualize Claude conversations as mindmaps",
+  "type": "module",
+  "main": "dist/index.js",
+  "bin": {
+    "visualize-chat-mcp": "dist/index.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsx src/index.ts",
+    "start": "node dist/index.js",
+    "typecheck": "tsc --noEmit"
+  },
+  "keywords": [
+    "mcp",
+    "claude",
+    "visualization",
+    "mindmap",
+    "navigate-chat"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.0.0",
+    "dotenv": "^16.3.1",
+    "zod": "^3.22.4"
+  },
+  "devDependencies": {
+    "@types/node": "^20.10.0",
+    "tsx": "^4.6.2",
+    "typescript": "^5.3.2"
+  }
+}
