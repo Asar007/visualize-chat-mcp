@@ -18,89 +18,61 @@ import * as fs from 'fs/promises';
 import * as path from 'path';
 import * as os from 'os';
 
-// Mindmap schema for Navigate Chat
+// Mindmap schema for Navigate Chat (matches their MINDMAP_PROMPT exactly)
 const MINDMAP_SCHEMA = `{
-  "metadata": {
-    "topic": "Topic name (1-4 words)",
-    "contentType": "mindmap",
-    "nodeCount": 0
-  },
+  "metadata": { "topic": "...", "contentType": "mindmap", "nodeCount": 0 },
   "nodes": [
-    {
-      "id": "root",
-      "data": {
-        "label": "Main Topic (1-4 words)",
-        "type": "root",
-        "summary": "Central overview in 2-3 sentences.",
-        "hoverSummary": "Short one-liner for hover."
-      }
-    },
-    {
-      "id": "cat1",
-      "data": {
-        "label": "Category Name",
-        "type": "category",
-        "summary": "Branch explanation in 2-3 sentences.",
-        "hoverSummary": "Short one-liner."
-      }
-    },
-    {
-      "id": "leaf1",
-      "data": {
-        "label": "Detail Point",
-        "type": "leaf",
-        "summary": "Specific fact or detail in 2-3 sentences.",
-        "hoverSummary": "Short one-liner."
-      }
-    }
+    { "id": "root", "data": { "label": "Main Topic", "type": "root", "summary": "Central overview (2-3 sentences).", "hoverSummary": "Short one-liner." } },
+    { "id": "cat1", "data": { "label": "Category", "type": "category", "summary": "Branch explanation (2-3 sentences).", "hoverSummary": "Short one-liner." } },
+    { "id": "leaf1", "data": { "label": "Detail", "type": "leaf", "summary": "Specific fact (2-3 sentences).", "hoverSummary": "Short one-liner." } }
   ],
   "edges": [
     { "id": "e1", "source": "root", "target": "cat1", "type": "connects" },
     { "id": "e2", "source": "cat1", "target": "leaf1", "type": "connects" }
   ],
   "hierarchy": {
-    "root": ["cat1", "cat2", "cat3"],
-    "cat1": ["leaf1", "leaf2"],
-    "cat2": ["leaf3", "leaf4"]
+    "root": ["cat1"],
+    "cat1": ["leaf1"]
   }
 }`;
 
-const VISUALIZE_PROMPT = `Analyze the ENTIRE conversation above and create a mindmap visualization.
+const VISUALIZE_PROMPT = `You are an expert Information Architect.
 
-## Instructions
+**Task:**
+Analyze the ENTIRE conversation above and generate a structured hierarchical mind map.
+The structure should be: Central Idea -> Major Categories -> Sub-categories -> Specific Details.
+You may go up to 3-4 levels deep where appropriate.
 
-1. **Read ALL messages** in this conversation from start to finish
-2. **Identify**:
-   - Main topic (1-4 words)
-   - 3-5 key categories/themes discussed
-   - 2-4 specific details/points per category
-3. **Generate** a mindmap JSON following the exact schema below
+**JSON Generation Rules (Strict):**
+1. Output ONLY valid, raw JSON.
+2. Do NOT use Markdown code blocks (no \`\`\`json).
+3. Do NOT include any text before or after the JSON.
+4. Ensure the JSON is parsable by standard libraries.
 
-## Schema
+**Mind Map Logic:**
+1. **Root:** The central topic of the conversation (1-4 words).
+2. **Level 1 (Categories):** 4-6 distinct, high-level themes discussed.
+3. **Level 2+ (Sub-categories/Leaves):** Break down into sub-categories. Reach 3-4 levels of depth where necessary.
+4. **Leaves:** Final nodes should be specific examples, facts, or action items from the conversation.
+5. **Labels:** Keep \`label\` short (1-4 words).
+6. **Summaries:** Ensure "summary" fields are detailed and informative (2-3 sentences).
+
+**Schema Requirements - Use this EXACT JSON structure:**
+- \`type\` must be: "root", "category", or "leaf"
+- Ensure \`hierarchy\` matches \`edges\`
+- Every ID in \`edges\` and \`hierarchy\` MUST exist in \`nodes\`
 
 \`\`\`json
 ${MINDMAP_SCHEMA}
 \`\`\`
 
-## Rules
+**Constraint Checklist:**
+- Generate approximately 20-30 nodes total.
+- Flexible depth (Root -> Category -> Sub-category -> Leaf).
+- \`nodeCount\` in metadata must equal actual number of nodes.
+- Each node needs: id, data.label, data.type, data.summary, data.hoverSummary
 
-- **Labels**: 1-4 words maximum
-- **Summaries**: 2-3 complete sentences
-- **hoverSummary**: Single short sentence for tooltip
-- **Structure**: 1 root → 3-5 categories → 2-4 leaves per category
-- **Total nodes**: 10-25 nodes
-- **Node types**:
-  - \`root\` = central topic (only 1)
-  - \`category\` = main branches
-  - \`leaf\` = specific details
-- **IDs**: Use descriptive IDs like "cat-setup", "leaf-auth-flow"
-- **Edges**: Connect parent → child with type "connects"
-- **Hierarchy**: Map parent IDs to arrays of child IDs
-- **nodeCount**: Set to actual number of nodes
-
-## Output
-
-Return ONLY the JSON object. No markdown, no explanation, no code blocks.
+**Output:** Return ONLY valid JSON. No text before or after.
 
 After generating, call the \`export_json\` tool to save the visualization.`;
 
